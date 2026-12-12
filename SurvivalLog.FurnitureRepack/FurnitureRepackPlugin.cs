@@ -11,7 +11,7 @@ public sealed class FurnitureRepackPlugin : BasePlugin
 {
     public const string Guid = "com.local.survivallog.furniturerepack";
     public const string Name = "FurnitureRepack";
-    public const string Version = "0.1.0";
+    public const string Version = "1.0.0";
     internal static new ManualLogSource Log;
     internal static ConfigEntry<bool> Enabled;
     internal static ConfigEntry<bool> Verbose;
