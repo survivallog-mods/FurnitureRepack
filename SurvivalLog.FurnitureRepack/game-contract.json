@@ -1,0 +1,40 @@
+{
+  "contractSpec": 1,
+  "verifiedGamekb": "",
+  "hooks": [
+    { "type": "GameCore.HotUpdate.ReduxUI.Reducer_Web_SelectMenu", "member": "HandleBtnClick", "kind": "harmony", "sig": "(int,State_Web_SelectMenu,State_Data_WorldState,bool)", "static": true, "why": "点击重新打包按钮(99401)前退出建造规划模式" },
+    { "type": "GameCore.HotUpdate.Battle.Logic.Furniture", "member": "BuildPlanModeBtnDataList", "kind": "harmony", "sig": "()", "why": "规划模式家具菜单追加重新打包按钮" },
+    { "type": "GameCore.HotUpdate.Battle.Logic.BagFurniture", "member": "BuildBtnDataList", "kind": "harmony", "sig": "(HashSet<int>)", "why": "非门箱木箱菜单追加重新打包按钮" },
+    { "type": "GameCore.HotUpdate.Battle.Logic.AE_DropFurnitureRemoveGet", "member": "Run", "kind": "harmony", "sig": "(EffectBtArgs)", "ret": "bool", "why": "动作 99402 跳过拆除材料掉落直接返回 true" },
+    { "type": "GameCore.HotUpdate.Battle.Logic.AE_DisableFurniture", "member": "Run", "kind": "harmony", "sig": "(EffectBtArgs)", "ret": "bool", "why": "动作 99402 先发放家具包裹再放行移除或销毁木箱" },
+    { "type": "GameCore.HotUpdate.ConfigManager", "member": "InitTowerWaveRewardTiers", "kind": "harmony", "sig": "()", "why": "配置表初始化末尾常规方法，一次注入合成家具包裹与拆封动作" }
+  ],
+  "events": [
+    { "kind": "redux", "name": "Ac_CoreUI0_ExitPlanMode", "why": "灾前点击重新打包前退出规划模式" },
+    { "kind": "redux", "name": "Ac_CoreUI1_ExitPlanMode", "why": "灾后点击重新打包前退出规划模式" }
+  ],
+  "typeWatch": [
+    { "pattern": "^GameCore\\.HotUpdate\\.Battle\\.Logic\\..*Component$", "why": "新增家具状态/内容组件时需核查 RepackButtons.ComponentBusy/HasContents 是否漏判" }
+  ],
+  "tables": [
+    { "table": "Config_Action", "cols": "*", "keys": [199], "watch": ["schema","rowSemantics"], "invariant": "克隆官方拆除动作 199 生成打包动作 99402，并克隆模板包裹拆封动作" },
+    { "table": "Config_Furniture", "cols": ["ID","Name_Local","SlotType","RemoveFunc","BagResName","ICON"], "invariant": "按 SlotType/RemoveFunc/BagResName 筛选可合成包裹家具并排除防御位(8/9/10)" },
+    { "table": "Config_FurnitureFunc", "cols": "*", "invariant": "注入重新打包功能行 99401（FuncType=2, ActionIds=[99402]）" },
+    { "table": "Config_Item", "cols": "*", "keys": [14005], "watch": ["schema","rowSemantics"], "invariant": "克隆官方包裹 14005 合成 99400000+家具ID 包裹行（Category=14）" }
+  ],
+  "enums": [
+    { "type": "GameCore.HotUpdate.BattleSelectBtnType", "used": ["FurnitureFunc"], "why": "构造重新打包菜单按钮条目" },
+    { "type": "GameCore.HotUpdate.Battle.Logic.CookingState", "used": ["Idle"], "why": "判定灶台非空闲时锁定重新打包按钮" },
+    { "type": "GameCore.HotUpdate.VaseState", "used": ["Empty"], "why": "判定花瓶非空时提示先清空容器" },
+    { "type": "GameCore.HotUpdate.FurnitureFuncType", "used": [2], "why": "校验注入功能行 99401 的 FuncType==2(DoAction)" },
+    { "type": "GameCore.HotUpdate.ItemCategory", "used": [14], "why": "校验合成家具包裹行的 Category==14(BagFurniture)" }
+  ],
+  "assets": {
+    "icons": ["Res/icon/zhengliwupin.png"]
+  },
+  "chains": [
+    "ConfigManager.InitTowerWaveRewardTiers -> RepackPackages.InjectAll -> 克隆 Config_Item(14005)/Config_Action 合成 99400000+id 包裹",
+    "Furniture.BuildPlanModeBtnDataList / BagFurniture.BuildBtnDataList -> 追加功能 99401 -> Reducer_Web_SelectMenu.HandleBtnClick 退规划模式",
+    "ActionId==99402 -> AE_DropFurnitureRemoveGet.Run 跳掉料 -> AE_DisableFurniture.Run -> RepackExecutor.Grant(TryAddItemToBag/DropItemAtPosition)"
+  ]
+}
