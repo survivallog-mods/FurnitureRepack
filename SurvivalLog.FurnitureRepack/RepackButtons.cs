@@ -174,6 +174,9 @@ internal static class RepackButtons
         var cage = AgentTools.GetAgentComponent<RatCageComponent>(f);
         if (cage != null && Count(cage.GetMice()) > 0) return true;
 
+        var aquarium = AgentTools.GetAgentComponent<AquariumComponent>(f);
+        if (aquarium != null && Count(aquarium.GetFish()) > 0) return true;
+
         var vase = AgentTools.GetAgentComponent<VaseComponent>(f);
         return vase != null && vase.State != VaseState.Empty;
     }
